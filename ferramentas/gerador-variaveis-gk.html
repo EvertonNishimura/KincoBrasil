@@ -1,0 +1,439 @@
+<!doctype html><html lang="pt-BR"><head><title>Gerador de Variáveis GK (não testada) · Kinco do Brasil</title><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: bancada de engenharia — editor de variáveis à esquerda, saídas (CLP / IHM) à direita; empilha no celular */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#18212b; --muted:#5b6774; --line:#d5dbe2; --soft:#f5f7f9;
+  --accent:#c2410c; --accent-ink:#ffffff; --accent-soft:#fde7dc;
+  --ok:#1f7a4d; --warn:#a15c00; --err:#b42318; --err-soft:#fde8e6;
+  --t-bit:#2f6fb3; --t-16:#5b4bb5; --t-32:#0f7d72; --t-ret:#a15c00;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12171d; --panel:#1a2129; --ink:#e4e9ee; --muted:#93a0ad; --line:#2c3640; --soft:#151b22;
+  --accent:#ff8a4c; --accent-ink:#1a1009; --accent-soft:#3a2216;
+  --ok:#5cc38f; --warn:#e3a43a; --err:#ff7b6e; --err-soft:#3b1d1a;
+  --t-bit:#79aef0; --t-16:#a99bf2; --t-32:#5fd1c2; --t-ret:#e3a43a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171d; --panel:#1a2129; --ink:#e4e9ee; --muted:#93a0ad; --line:#2c3640; --soft:#151b22;
+  --accent:#ff8a4c; --accent-ink:#1a1009; --accent-soft:#3a2216;
+  --ok:#5cc38f; --warn:#e3a43a; --err:#ff7b6e; --err-soft:#3b1d1a;
+  --t-bit:#79aef0; --t-16:#a99bf2; --t-32:#5fd1c2; --t-ret:#e3a43a; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:2px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:0;color:var(--muted);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-family:var(--mono);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pb{padding:12px 14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+button{font:inherit;cursor:pointer;border-radius:4px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:6px 12px}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.primary:hover{filter:brightness(1.05)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:4px 8px}
+button.ghost:hover{color:var(--err);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 7px;min-width:0}
+input.mono,textarea,select.mono{font-family:var(--mono);font-size:13px}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left;padding:7px 8px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.addr{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;font-size:12.5px}
+td.addr .k{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.ed td input[type=text]{width:100%}
+.ed td.n input{min-width:130px}
+.ed td.c input{min-width:140px}
+.ed select{min-width:84px}
+tr.bad td{background:var(--err-soft)}
+.msg{font-size:12px;color:var(--err)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.hint code,.mono{font-family:var(--mono)}
+details{border:1px dashed var(--line);border-radius:4px;padding:8px 10px;background:var(--soft)}
+details summary{cursor:pointer;font-weight:600;font-size:13px}
+details[open] summary{margin-bottom:8px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cfg label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.cfg input{width:100%}
+textarea{width:100%;resize:vertical}
+pre.out{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:10px 12px;overflow:auto;max-height:440px;white-space:pre;tab-size:24;-moz-tab-size:24}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;border-color:transparent;color:var(--muted);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat b{color:var(--ink);font-weight:600}
+.status{font-size:12.5px;min-height:1.2em}
+.status.ok{color:var(--ok)} .status.err{color:var(--err)}
+.beta{display:flex;gap:10px;align-items:flex-start;background:#fff4d6;color:#5a3d00;border:1px solid #e3b341;border-radius:6px;padding:10px 14px;font-size:13.5px}
+.beta b{white-space:nowrap}
+.back{font-size:13px;color:var(--muted);text-decoration:none}.back:hover{color:var(--accent)}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <a class="back" href="../">← Central de Downloads Kinco do Brasil</a>
+  <div class="beta" role="note"><b>⚠ Não testada</b><span>Esta ferramenta ainda não foi validada em CLP e IHM GK reais. Confira os endereços gerados antes de usar em uma máquina.</span></div>
+  <header>
+    <h1>Gerador de Variáveis GK <span style="font-size:12px;font-weight:600;color:#a15c00;border:1px solid #e3b341;border-radius:4px;padding:1px 6px;vertical-align:middle">NÃO TESTADA</span><small>GK2070HE · KincoBuilder Pro ↔ DToolsPro (COM0, Modbus RTU Extend)</small></h1>
+    <div class="legend" aria-label="Faixas de memória">
+      <span class="chip"><span class="dot" style="background:var(--t-bit)"></span>BOOL → %QX · 0X</span>
+      <span class="chip"><span class="dot" style="background:var(--t-16)"></span>16 bits → %MQW · 4X</span>
+      <span class="chip"><span class="dot" style="background:var(--t-32)"></span>32 bits → %MQD · 4X×2</span>
+      <span class="chip"><span class="dot" style="background:var(--t-ret)"></span>Retentiva</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- EDITOR -->
+    <section class="panel" aria-labelledby="h-ed">
+      <div class="ph">
+        <h2 id="h-ed">Variáveis</h2>
+        <div class="row">
+          <button id="btnAdd" type="button">+ Adicionar linha</button>
+          <button id="btnClear" type="button">Limpar tudo</button>
+        </div>
+      </div>
+      <div class="pb">
+        <p class="hint">Digite o nome, o tipo e se deve ficar salva ao desligar. O endereço é calculado sozinho, na ordem das linhas, dentro da faixa de cada tipo. As linhas abaixo são um exemplo.</p>
+        <div class="tablebox">
+          <table class="ed">
+            <thead><tr><th>Nome</th><th>Tipo</th><th title="Retentiva: mantém o valor ao desligar">Salva</th><th>Comentário</th><th>CLP</th><th>IHM</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="errs" class="msg" role="status"></div>
+
+        <details>
+          <summary>Colar uma lista de uma vez</summary>
+          <p class="hint">Uma variável por linha: <code>nome; tipo; S; comentário</code>. Use <code>S</code> para retentiva (ou deixe vazio). Aceita também colunas separadas por Tab, copiadas do Excel.</p>
+          <textarea id="bulk" rows="5" placeholder="bMotorLigado; BOOL; ; lâmpada motor&#10;iVelocidade; INT; ; rpm&#10;rFatorEscala; REAL; S; parâmetro salvo"></textarea>
+          <div class="row" style="margin-top:8px"><button id="btnBulk" type="button">Adicionar à lista</button><span id="bulkMsg" class="hint"></span></div>
+        </details>
+
+        <details>
+          <summary>Faixas de endereço</summary>
+          <p class="hint">Início e fim de cada faixa no CLP. O padrão usa só áreas de leitura/escrita e não deixa 16 e 32 bits se sobreporem.</p>
+          <div class="cfg">
+            <label for="cBitA">Bits: byte inicial (%QX)<input id="cBitA" class="mono" type="number" min="40" max="99"></label>
+            <label for="cBitB">Bits: byte final<input id="cBitB" class="mono" type="number" min="40" max="99"></label>
+            <label for="cW16A">16 bits: %MQW inicial<input id="cW16A" class="mono" type="number" min="148" max="2499"></label>
+            <label for="cW16B">16 bits: %MQW final<input id="cW16B" class="mono" type="number" min="148" max="2499"></label>
+            <label for="cD32A">32 bits: %MQD inicial<input id="cD32A" class="mono" type="number" min="74" max="1249"></label>
+            <label for="cD32B">32 bits: %MQD final<input id="cD32B" class="mono" type="number" min="74" max="1249"></label>
+            <label for="cRW16A">Salva 16 bits: %MQW inicial<input id="cRW16A" class="mono" type="number" min="500" max="2499"></label>
+            <label for="cRW16B">Salva 16 bits: %MQW final<input id="cRW16B" class="mono" type="number" min="500" max="2499"></label>
+            <label for="cRD32A">Salva 32 bits: %MQD inicial<input id="cRD32A" class="mono" type="number" min="250" max="1249"></label>
+            <label for="cRD32B">Salva 32 bits: %MQD final<input id="cRD32B" class="mono" type="number" min="250" max="1249"></label>
+          </div>
+          <div class="row" style="margin-top:8px"><button id="btnCfgReset" type="button">Voltar ao padrão</button><span id="cfgMsg" class="msg"></span></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- SAÍDAS -->
+    <section class="panel" aria-labelledby="h-out">
+      <div class="ph">
+        <h2 id="h-out">Resultado</h2>
+        <div class="tabs" role="tablist">
+          <button id="tabPlc" role="tab" aria-selected="true" type="button">KincoBuilder Pro</button>
+          <button id="tabHmi" role="tab" aria-selected="false" type="button">DToolsPro</button>
+        </div>
+      </div>
+      <div class="pb">
+        <div class="stat" id="stat"></div>
+
+        <div id="panePlc" role="tabpanel">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <p class="hint">Cole na Global Variable Table do Project.</p>
+            <button id="btnCopy" class="primary" type="button">Copiar texto</button>
+          </div>
+          <pre class="out" id="plcOut" tabindex="0"></pre>
+          <div id="copyMsg" class="status" role="status"></div>
+        </div>
+
+        <div id="paneHmi" role="tabpanel" hidden>
+          <div class="row" style="justify-content:space-between;margin-bottom:8px">
+            <p class="hint">No DToolsPro: ExternalVar → COM0 → Importar, e escolha este arquivo.</p>
+            <button id="btnXlsx" class="primary" type="button">Baixar Excel</button>
+          </div>
+          <div class="tablebox">
+            <table>
+              <thead><tr><th>Nome</th><th>DataType</th><th>RegType</th><th>RegAddr</th><th>RegNums</th><th>Descrição</th></tr></thead>
+              <tbody id="hmiRows"></tbody>
+            </table>
+          </div>
+          <div id="xlsxMsg" class="status" role="status"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+const TYPES = {
+  BOOL :{cls:"bit", dt:"bit",            len:"1", n:1},
+  INT  :{cls:"w16", dt:"short",          len:"2", n:1},
+  UINT :{cls:"w16", dt:"unsigned short", len:"2", n:1},
+  WORD :{cls:"w16", dt:"unsigned short", len:"2", n:1},
+  DINT :{cls:"d32", dt:"int",            len:"4", n:2},
+  UDINT:{cls:"d32", dt:"unsigned int",   len:"4", n:2},
+  DWORD:{cls:"d32", dt:"unsigned int",   len:"4", n:2},
+  REAL :{cls:"d32", dt:"float",          len:"4", n:2},
+  TIME :{cls:"d32", dt:"unsigned int",   len:"4", n:2}
+};
+const DEF_CFG = {bitA:40,bitB:99,w16A:148,w16B:299,d32A:150,d32B:249,rw16A:500,rw16B:999,rd32A:500,rd32B:999};
+const EXAMPLE = [
+  ["bStart","BOOL",false,"botão partida"],
+  ["bStop","BOOL",false,"botão parada"],
+  ["bReset","BOOL",false,"reset de falha"],
+  ["bRodando","BOOL",false,"lâmpada máquina rodando"],
+  ["bAlarme","BOOL",false,"lâmpada alarme"],
+  ["iSetpointTemp","INT",false,"setpoint temperatura °C"],
+  ["uiContPecas","UINT",false,"contador de peças"],
+  ["wStatus","WORD",false,"palavra de status"],
+  ["rVelocidade","REAL",false,"velocidade mm/s"],
+  ["diPosicao","DINT",false,"posição em pulsos"],
+  ["tTempoCiclo","TIME",false,"tempo de ciclo"],
+  ["uiLote","UINT",true,"número do lote"],
+  ["rFatorEscala","REAL",true,"fator de escala"]
+].map(([name,type,ret,com])=>({name,type,ret,com}));
+
+const $ = id => document.getElementById(id);
+let rows, cfg;
+try { rows = JSON.parse(localStorage.getItem("gkgen.rows")||"null"); } catch(e){ rows=null; }
+try { cfg = JSON.parse(localStorage.getItem("gkgen.cfg")||"null"); } catch(e){ cfg=null; }
+if(!Array.isArray(rows)) rows = EXAMPLE.map(r=>({...r}));
+cfg = Object.assign({}, DEF_CFG, cfg||{});
+function persist(){ try{ localStorage.setItem("gkgen.rows",JSON.stringify(rows)); localStorage.setItem("gkgen.cfg",JSON.stringify(cfg)); }catch(e){} }
+
+const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const RESERVED = new Set("AT VAR END_VAR BOOL INT UINT WORD DINT UDINT DWORD REAL TIME IF THEN ELSE END_IF FOR TO DO END_FOR WHILE CASE OF AND OR NOT XOR MOD TRUE FALSE".split(" "));
+
+function allocate(){
+  const c = {bit:0,w16:0,d32:0,rw16:0,rd32:0};
+  const names = {};
+  rows.forEach(r=>{ const k=(r.name||"").toUpperCase(); if(k) names[k]=(names[k]||0)+1; });
+  return rows.map(r=>{
+    const t = TYPES[r.type] || TYPES.INT;
+    const out = {r, t, err:""};
+    if(!r.name) out.err="Falta o nome";
+    else if(!IDENT.test(r.name)) out.err="Nome só com letras, números e _ (sem começar com número)";
+    else if(RESERVED.has(r.name.toUpperCase())) out.err="Nome é palavra reservada";
+    else if(names[r.name.toUpperCase()]>1) out.err="Nome repetido";
+    let cls = t.cls;
+    if(r.ret && cls==="w16") cls="rw16";
+    if(r.ret && cls==="d32") cls="rd32";
+    out.cls = cls;
+    const i = c[cls]++;
+    if(cls==="bit"){
+      const byte = cfg.bitA + Math.floor(i/8), bit = i%8;
+      out.plc = `%QX${byte}.${bit}`; out.reg="0X"; out.addr = byte*8+bit+1;
+      if(byte>cfg.bitB) out.err = out.err || `Faixa de bits cheia (até %QX${cfg.bitB}.7)`;
+    } else if(cls==="w16"||cls==="rw16"){
+      const A = cls==="w16"?cfg.w16A:cfg.rw16A, B = cls==="w16"?cfg.w16B:cfg.rw16B;
+      const w = A+i; out.plc=`%MQW${w}`; out.reg="4X"; out.addr=w+1;
+      if(w>B) out.err = out.err || `Faixa cheia (até %MQW${B})`;
+    } else {
+      const A = cls==="d32"?cfg.d32A:cfg.rd32A, B = cls==="d32"?cfg.d32B:cfg.rd32B;
+      const d = A+i; out.plc=`%MQD${d}`; out.reg="4X"; out.addr=2*d+1;
+      if(d>B) out.err = out.err || `Faixa cheia (até %MQD${B})`;
+    }
+    out.hmi = `${out.reg} ${out.addr}`;
+    return out;
+  });
+}
+
+function cfgError(){
+  const w = (a,b)=>[a,b], R = [];
+  // ranges in MQW units
+  R.push(["16 bits", cfg.w16A, cfg.w16B]);
+  R.push(["32 bits", cfg.d32A*2, cfg.d32B*2+1]);
+  R.push(["Salva 16 bits", cfg.rw16A, cfg.rw16B]);
+  R.push(["Salva 32 bits", cfg.rd32A*2, cfg.rd32B*2+1]);
+  for(const [n,a,b] of R){ if(!(a<=b)) return `${n}: início maior que o fim.`; if(a<148) return `${n}: começa abaixo de %MQW148 (área das analógicas).`; if(b>2499) return `${n}: passa de %MQW2499.`; }
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){ const [n1,a1,b1]=R[i],[n2,a2,b2]=R[j]; if(a1<=b2&&a2<=b1) return `As faixas "${n1}" e "${n2}" se sobrepõem.`; }
+  if(cfg.rw16A<500||cfg.rd32A*2<500) return "Faixas salvas precisam começar em %MQW500 ou depois.";
+  if(cfg.w16B>=500||cfg.d32B*2+1>=500) return "Aviso: faixa não retentiva entrando na área retentiva (%MQW500+).";
+  if(!(cfg.bitA<=cfg.bitB) || cfg.bitA<40 || cfg.bitB>99) return "Bits: use bytes entre 40 e 99.";
+  return "";
+}
+
+const COLOR = {bit:"var(--t-bit)",w16:"var(--t-16)",d32:"var(--t-32)",rw16:"var(--t-ret)",rd32:"var(--t-ret)"};
+
+function renderEditor(alloc){
+  const tb = $("rows");
+  tb.innerHTML = "";
+  if(!rows.length){ tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhuma variável. Use “+ Adicionar linha” ou cole uma lista.</td></tr>`; return; }
+  alloc.forEach((a,i)=>{
+    const r = a.r, tr = document.createElement("tr");
+    if(a.err) tr.className="bad";
+    const typeOpts = Object.keys(TYPES).map(k=>`<option${k===r.type?" selected":""}>${k}</option>`).join("");
+    tr.innerHTML = `
+      <td class="n"><input type="text" class="mono" id="n${i}" aria-label="Nome" spellcheck="false"></td>
+      <td><select class="mono" id="t${i}" aria-label="Tipo">${typeOpts}</select></td>
+      <td style="text-align:center"><input type="checkbox" id="r${i}" aria-label="Retentiva"${r.type==="BOOL"?" disabled title=\"Bits não têm área retentiva neste esquema\"":""}></td>
+      <td class="c"><input type="text" id="c${i}" aria-label="Comentário"></td>
+      <td class="addr"><span class="k" style="background:${COLOR[a.cls]}"></span>${a.plc}</td>
+      <td class="addr">${a.hmi}</td>
+      <td><button class="ghost" type="button" aria-label="Remover linha" data-del="${i}">✕</button></td>`;
+    tb.appendChild(tr);
+    tr.querySelector(`#n${i}`).value = r.name;
+    tr.querySelector(`#c${i}`).value = r.com||"";
+    tr.querySelector(`#r${i}`).checked = !!r.ret && r.type!=="BOOL";
+  });
+}
+
+function plcText(alloc){
+  return alloc.filter(a=>!a.err).map(a=>{
+    const com = `IHM ${a.hmi}` + (a.t.n===2?" (2 reg.)":"") + (a.cls.startsWith("r")?" salva":"") + (a.r.com?` - ${a.r.com}`:"");
+    return `${a.r.name} AT ${a.plc}: ${a.r.type};\t// ${com}`;
+  }).join("\n");
+}
+
+function hmiRows(alloc){
+  return alloc.filter(a=>!a.err).map(a=>{
+    const desc = [a.r.com, a.plc + (a.r.type==="TIME"?" TIME ms":"") + (a.cls.startsWith("r")?" salva":"")].filter(Boolean).join(" | ");
+    return [a.r.name, a.t.dt, a.t.len, "BIN", a.reg, String(a.addr), String(a.t.n), "Read/Write", null, "", desc, "normal", "0", "0"];
+  });
+}
+
+let lastAlloc = [];
+function render(focusId){
+  const alloc = allocate(); lastAlloc = alloc;
+  renderEditor(alloc);
+  const errs = alloc.filter(a=>a.err);
+  $("errs").textContent = errs.length ? `${errs.length} linha(s) com problema não entram no resultado: ` + errs.map(a=>`${a.r.name||"(sem nome)"} — ${a.err}`).join("; ") : "";
+  $("cfgMsg").textContent = cfgError();
+  const ok = alloc.filter(a=>!a.err);
+  const cnt = k=>ok.filter(a=>a.cls===k).length;
+  $("stat").innerHTML = `<span><b>${ok.length}</b> variáveis</span><span><b>${cnt("bit")}</b> bits</span><span><b>${cnt("w16")}</b> 16 bits</span><span><b>${cnt("d32")}</b> 32 bits</span><span><b>${cnt("rw16")+cnt("rd32")}</b> salvas</span>`;
+  const txt = plcText(alloc);
+  $("plcOut").textContent = txt || "// Nenhuma variável válida ainda.";
+  const hr = hmiRows(alloc);
+  $("hmiRows").innerHTML = hr.length ? "" : `<tr><td colspan="6" class="empty">Nenhuma variável válida ainda.</td></tr>`;
+  hr.forEach(h=>{ const tr=document.createElement("tr"); [h[0],h[1],h[4],h[5],h[6],h[10]].forEach((v,j)=>{const td=document.createElement("td"); td.textContent=v; if(j>0&&j<5) td.className="addr"; tr.appendChild(td);}); $("hmiRows").appendChild(tr); });
+  persist();
+  if(focusId){ const el=$(focusId); if(el){ el.focus(); if(el.setSelectionRange && el.type==="text"){ const L=el.value.length; el.setSelectionRange(L,L);} } }
+}
+
+// Editor events (delegated)
+$("rows").addEventListener("input", e=>{
+  const m = e.target.id.match(/^([ntrc])(\d+)$/); if(!m) return;
+  const r = rows[+m[2]], k=m[1];
+  if(k==="n") r.name = e.target.value.trim();
+  if(k==="c") r.com = e.target.value;
+  if(k==="t"){ r.type = e.target.value; if(r.type==="BOOL") r.ret=false; }
+  if(k==="r") r.ret = e.target.checked;
+  render(e.target.id);
+});
+$("rows").addEventListener("click", e=>{
+  const b = e.target.closest("[data-del]"); if(!b) return;
+  rows.splice(+b.dataset.del,1); render();
+});
+$("btnAdd").addEventListener("click", ()=>{ rows.push({name:"",type:"INT",ret:false,com:""}); render("n"+(rows.length-1)); });
+
+let clearArmed=false;
+$("btnClear").addEventListener("click", ()=>{
+  if(!clearArmed){ clearArmed=true; $("btnClear").textContent="Confirmar limpeza"; setTimeout(()=>{clearArmed=false;$("btnClear").textContent="Limpar tudo";},3000); return; }
+  clearArmed=false; $("btnClear").textContent="Limpar tudo"; rows=[]; render();
+});
+
+$("btnBulk").addEventListener("click", ()=>{
+  const lines = $("bulk").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  let n=0, bad=[];
+  lines.forEach(l=>{
+    const p = l.split(/\t|;/).map(s=>s.trim());
+    const type = (p[1]||"INT").toUpperCase();
+    if(!TYPES[type]){ bad.push(p[0]||l); return; }
+    const ret = /^(s|sim|r|ret|x|1|true)$/i.test(p[2]||"") && type!=="BOOL";
+    rows.push({name:p[0]||"", type, ret, com:p.slice(3).join("; ")}); n++;
+  });
+  $("bulkMsg").textContent = `${n} adicionada(s)` + (bad.length?`; tipo desconhecido em: ${bad.join(", ")}`:"");
+  if(n) $("bulk").value="";
+  render();
+});
+
+// Config
+const CF = {cBitA:"bitA",cBitB:"bitB",cW16A:"w16A",cW16B:"w16B",cD32A:"d32A",cD32B:"d32B",cRW16A:"rw16A",cRW16B:"rw16B",cRD32A:"rd32A",cRD32B:"rd32B"};
+function fillCfg(){ for(const [id,k] of Object.entries(CF)) $(id).value = cfg[k]; }
+for(const [id,k] of Object.entries(CF)) $(id).addEventListener("change", e=>{ const v=parseInt(e.target.value,10); if(!isNaN(v)){cfg[k]=v;} render(); });
+$("btnCfgReset").addEventListener("click", ()=>{ cfg={...DEF_CFG}; fillCfg(); render(); });
+
+// Tabs
+function tab(which){
+  $("tabPlc").setAttribute("aria-selected", which==="plc"); $("tabHmi").setAttribute("aria-selected", which==="hmi");
+  $("panePlc").hidden = which!=="plc"; $("paneHmi").hidden = which!=="hmi";
+}
+$("tabPlc").addEventListener("click", ()=>tab("plc"));
+$("tabHmi").addEventListener("click", ()=>tab("hmi"));
+
+// Copy
+$("btnCopy").addEventListener("click", ()=>{
+  const txt = plcText(lastAlloc), msg=$("copyMsg");
+  const sel = ()=>{ const r=document.createRange(); r.selectNodeContents($("plcOut")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); };
+  if(!txt){ msg.className="status err"; msg.textContent="Nada para copiar."; return; }
+  try{
+    navigator.clipboard.writeText(txt).then(()=>{ msg.className="status ok"; msg.textContent=`Copiado: ${txt.split("\n").length} linha(s).`; })
+      .catch(()=>{ sel(); msg.className="status"; msg.textContent="Texto selecionado. Use Ctrl+C para copiar."; });
+  }catch(e){ sel(); msg.className="status"; msg.textContent="Texto selecionado. Use Ctrl+C para copiar."; }
+});
+
+// Excel
+let downloads = null;
+if(window.claude && window.claude.use){ window.claude.use("downloads").then(d=>{ downloads=d; }).catch(()=>{}); }
+function buildXlsx(){
+  const aoa = [
+    ["DToolPro Varible Version:","1300","Type","PLC"],
+    ["Company:","Modbus","PLC:","Modbus RTU Extend","DriverId:","50","COMMPortName:","COM0","COMPORTType:","COM","COMPORTID:","0"],
+    ["VarClass/VarName","DataType","DataLen(Bit/Byte)","CharacterSet","RegType","RegAddr","RegNums","RWMode","ArrayLen","VarGroup","VarDesc","Priority","WordSwap","DWordSwap"],
+    ...hmiRows(lastAlloc)
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{wch:30}].concat(Array(13).fill({wch:20}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "COM0.Device1");
+  return XLSX.write(wb, {bookType:"xlsx", type:"array"});
+}
+$("btnXlsx").addEventListener("click", async ()=>{
+  const msg=$("xlsxMsg");
+  if(!hmiRows(lastAlloc).length){ msg.className="status err"; msg.textContent="Nenhuma variável válida para exportar."; return; }
+  if(typeof XLSX==="undefined"){ msg.className="status err"; msg.textContent="A biblioteca de Excel não carregou. Recarregue a página."; return; }
+  try{
+    const buf = buildXlsx();
+    if(!downloads){
+      const url = URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      const a = document.createElement("a"); a.href=url; a.download="Variaveis_GK_COM0.xlsx"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+      msg.className="status ok"; msg.textContent="Arquivo baixado. Importe em ExternalVar → COM0."; return;
+    }
+    await downloads.save({filename:"Variaveis_GK_COM0.xlsx", data:new Blob([buf])});
+    msg.className="status ok"; msg.textContent="Arquivo salvo. Importe em ExternalVar → COM0.";
+  }catch(e){
+    const c = e && e.code;
+    msg.className="status " + (c==="declined"?"":"err");
+    msg.textContent = c==="declined" ? "Download cancelado." : c==="rate_limited" ? "Já existe um download aguardando confirmação." : "Não foi possível salvar o arquivo" + (e&&e.message?`: ${e.message}`:".");
+  }
+});
+
+fillCfg(); render();
+})();
+</script>
+
+</body></html>
